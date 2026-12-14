@@ -167,7 +167,13 @@
   /* ───────────── Chart ─────────────
      Both series are drawn as each period's share (%) of the campaign total, so
      profit and customers fit on one axis. */
-  const PLOT = { left: 53, right: 453, top: 76, bottom: 261.5 };
+  // The chart is drawn in the card's own CSS pixels. The 100px probe converts
+  // the measured size back to local pixels when the page is magnified (zoom).
+  function chartSize() {
+    const svg = $('chart').getBoundingClientRect();
+    const k = $('chartProbe').getBoundingClientRect().width / 100 || 1;
+    return { W: svg.width / k || 549, H: svg.height / k || 310 };
+  }
 
   function niceStep(span, target) {
     const raw = span / target;
@@ -182,14 +188,17 @@
     const prof = rows.map((r) => share(r.profit, totals.profit));
     const hi = Math.max(0, ...cust, ...prof) || 1;
     const lo = Math.min(0, ...cust, ...prof);
-    const { left, right, top, bottom } = PLOT;
+    const { W, H } = chartSize();
+    const left = 53, top = 76, bottom = H - 48.5;
+    const right = W - Math.max(16, (W * 96) / 549);
+    $('chart').setAttribute('viewBox', `0 0 ${W} ${H}`);
     const y = (v) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
     const band = (right - left) / rows.length;
     const cx = (i) => left + band * (i + 0.5);
     const f = (n) => +n.toFixed(2);
     const out = [];
 
-    const step = niceStep(hi - lo, 7);
+    const step = niceStep(hi - lo, Math.max(2, Math.round((bottom - top) / 26.5)));
     const decimals = Math.max(0, -Math.floor(Math.log10(step)));
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
       const yy = f(y(v));
@@ -197,10 +206,10 @@
         `<line class="tick" x1="44.5" x2="48" y1="${yy}" y2="${yy}"/>`,
         `<text x="41.5" y="${yy}" dy=".34em" text-anchor="end">${v.toFixed(Math.min(decimals, 4))}</text>`);
     }
-    const labelEvery = Math.ceil(rows.length / 20);
+    const labelEvery = Math.ceil(rows.length / Math.max(1, (right - left) / 20));
     rows.forEach((r, i) => {
       out.push(`<line class="grid" x1="${f(cx(i))}" x2="${f(cx(i))}" y1="${top}" y2="${bottom}"/>`);
-      if (i % labelEvery === 0) out.push(`<text x="${f(cx(i))}" y="273" text-anchor="middle">${r.period}</text>`);
+      if (i % labelEvery === 0) out.push(`<text x="${f(cx(i))}" y="${bottom + 11.5}" text-anchor="middle">${r.period}</text>`);
     });
     const gap = Math.min(2.3, band * 0.07);
     cust.forEach((v, i) => {
@@ -210,7 +219,7 @@
     out.push(`<polyline class="line" points="${prof.map((v, i) => `${f(cx(i))},${f(y(v))}`).join(' ')}"/>`);
     const r = Math.min(5, band * 0.32);
     prof.forEach((v, i) => out.push(`<circle class="pt" cx="${f(cx(i))}" cy="${f(y(v))}" r="${f(r)}"/>`));
-    out.push(`<text x="${(left + right) / 2}" y="296.5" text-anchor="middle" style="font-size:8px">${t('chart.period')}</text>`);
+    out.push(`<text x="${(left + right) / 2}" y="${bottom + 35}" text-anchor="middle" style="font-size:8px">${t('chart.period')}</text>`);
     $('chart').innerHTML = out.join('');
   }
 
@@ -333,6 +342,13 @@
     $('timeUnit').addEventListener('change', (e) => { state.timeUnit = e.target.value; render(); });
     periods.addEventListener('change', (e) => { state.periods = +e.target.value; render(); });
     $('currency').addEventListener('change', (e) => { state.currency = e.target.value; render(); });
+
+    // Redraw the chart whenever its card changes size.
+    let lastWidth = 0;
+    new ResizeObserver(() => {
+      const { W } = chartSize();
+      if (Math.abs(W - lastWidth) > 0.5) { lastWidth = W; render(); }
+    }).observe($('chart'));
 
     $('downloadCsv').addEventListener('click', downloadCsv);
     $('loadCsv').addEventListener('click', () => $('csvFile').click());
