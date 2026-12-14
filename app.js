@@ -162,7 +162,7 @@
   };
 
   /* ───────────── State ───────────── */
-  const state = { lang: 'en', timeUnit: 'week', periods: 12, currency: 'USD' };
+  const state = { lang: 'bg', timeUnit: 'week', periods: 12, currency: 'USD' };
   SLIDERS.forEach((s) => { state[s.key] = s.value; });
 
   const $ = (id) => document.getElementById(id);
@@ -370,6 +370,7 @@
     for (let i = 1; i <= 60; i++) periods.add(new Option(i, i, i === state.periods, i === state.periods));
 
     buildSliders();
+    $('language').value = state.lang;
     applyLanguage();
     render();
 
