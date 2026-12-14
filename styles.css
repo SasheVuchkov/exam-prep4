@@ -26,6 +26,9 @@ body {
   font-family: system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 11.9px;
   -webkit-font-smoothing: antialiased;
+  /* Breathing room: the calculator is centred with roughly 150–200px of air on
+     each side once the viewport is wider than the 975px base layout. */
+  padding-inline: clamp(0px, (100vw - 975px) / 2, 150px);
 }
 
 h2, h3, p, dl, dd { margin: 0; }
@@ -299,10 +302,10 @@ h2, h3, p, dl, dd { margin: 0; }
 /* ───────────── Responsive ─────────────
    Large screens: the whole interface is magnified in steps so it fills the
    width at a comfortable size instead of stretching tiny controls. */
-@media (min-width: 1200px) { .app { zoom: 1.18; } }
-@media (min-width: 1500px) { .app { zoom: 1.35; } }
-@media (min-width: 1900px) { .app { zoom: 1.6; } }
-@media (min-width: 2500px) { .app { zoom: 2; } }
+@media (min-width: 1500px) { .app { zoom: 1.18; } }
+@media (min-width: 1700px) { .app { zoom: 1.38; } }
+@media (min-width: 1920px) { .app { zoom: 1.6; } }
+@media (min-width: 2300px) { .app { zoom: 2; } }
 
 /* Tablet: settings strip on top, then calculator beside the summary. */
 @media (max-width: 974px) {
